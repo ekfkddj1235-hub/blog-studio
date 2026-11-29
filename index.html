@@ -7,7 +7,18 @@
 <meta name="theme-color" content="#f4f6f9">
 <meta name="description" content="블로그 원고·사진·9:16 릴스를 한 화면에서 만드는 무료 도구. 블로그 글 주소만 넣으면 4~5컷 세로 영상이 만들어집니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%E2%9C%8D%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261129g">
+<link rel="stylesheet" href="style.css?v=20261129h">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family+Gowun+Dodum&family+Jua&family=Nanum+Myeongjo:wght@700;800&family=Nanum+Pen+Script&family+Noto+Sans+KR:wght@500;700;800;900&family=Noto+Serif+KR:wght@700;900&family=Sunflower:wght@500;700&display=swap" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" crossorigin="anonymous">
+<style>
+/* 상업적 이용 가능한 무료 글꼴 — 지마켓 산스(눈누, jsDelivr CDN) */
+@font-face{font-family:'Gmarket Sans';font-weight:700;font-style:normal;font-display:swap;
+  src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff')}
+@font-face{font-family:'Gmarket Sans';font-weight:500;font-style:normal;font-display:swap;
+  src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff')}
+</style>
 </head>
 <body>
 <div class="app">
@@ -226,7 +237,7 @@
           <button class="mini" id="rAddCut" type="button">컷 추가 ＋</button>
         </div>
         <div class="cutlist" id="rCutList"></div>
-        <p class="hint">자막은 30자 안쪽이 가장 잘 읽혀요. 사진을 누르면 그 컷 사진을 바꿀 수 있어요. 사진에 글자가 크게 있으면 자막과 겹치니 다른 사진을 골라 주세요.</p>
+        <p class="hint">컷을 누르면 미리보기가 그 컷으로 이동해요. ▲▼ 순서, ⧉ 복제, ✕ 삭제로 컷을 다듬고, 컷마다 재생시간(1~5초)·사진·맞춤을 따로 정할 수 있어요. 자막은 30자 안쪽이 가장 잘 읽혀요.</p>
       </div>
 
       <div class="card" id="rPrevCard" hidden>
@@ -234,17 +245,31 @@
           <h2>3. 미리보기</h2>
           <span class="badge-soft">9:16 · 1080×1920</span>
         </div>
-        <div class="stage">
-          <canvas id="rCanvas" width="1080" height="1920" aria-label="릴스 9:16 미리보기"></canvas>
+        <div class="stage" id="rStage">
+          <canvas id="rCanvas" width="1080" height="1920" aria-label="릴스 9:16 미리보기 · 자막을 끌어서 옮길 수 있어요"></canvas>
           <button class="stage-play" id="rPlay" type="button" aria-label="미리 재생">▶</button>
           <span class="stage-time" id="rTime">0.0s / 0.0s</span>
         </div>
+        <p class="hint center" id="rDragHint">자막을 <b>끌어서</b> 위치를 옮길 수 있어요 · 가운데선에 가까워지면 자동으로 맞춰져요</p>
 
-        <span class="field-label" id="rPosLabel">자막 위치</span>
-        <div class="seg" id="rPosSeg" role="radiogroup" aria-labelledby="rPosLabel">
-          <button type="button" role="radio" aria-checked="false" data-pos="top">위</button>
-          <button class="active" type="button" role="radio" aria-checked="true" data-pos="bottom">아래</button>
-          <button type="button" role="radio" aria-checked="false" data-pos="center">가운데</button>
+        <div class="subhead"><span>자막 위치</span><button class="mini" id="rCapReset" type="button">가운데 정렬 초기화 ↺</button></div>
+        <div class="posbox">
+          <div class="posrow">
+            <span class="poslab">가로</span>
+            <input type="range" id="rCapX" min="0" max="100" step="1" value="50" aria-label="자막 가로 위치">
+            <b class="posval" id="rCapXV">50</b>
+          </div>
+          <div class="posrow">
+            <span class="poslab">세로</span>
+            <input type="range" id="rCapY" min="0" max="100" step="1" value="80" aria-label="자막 세로 위치">
+            <b class="posval" id="rCapYV">80</b>
+          </div>
+          <div class="alignrow">
+            <button class="mini" type="button" data-align="top">▲ 위</button>
+            <button class="mini" type="button" data-align="center">가운데</button>
+            <button class="mini" type="button" data-align="bottom">▼ 아래</button>
+            <button class="mini" type="button" data-align="middle">가로 가운데</button>
+          </div>
         </div>
 
         <span class="field-label" id="rSizeLabel">자막 크기</span>
@@ -254,17 +279,54 @@
           <button type="button" role="radio" aria-checked="false" data-size="L">크게</button>
         </div>
 
-        <label class="toggle">
-          <input type="checkbox" id="rBox" checked>
-          <span>자막 뒤에 어두운 박스</span>
-        </label>
-        <span class="field-label" id="rFitLabel">사진 맞춤</span>
+        <span class="field-label" id="rFontLabel">글꼴 <span class="hint">상업용 무료</span></span>
+        <div class="fontgrid" id="rFontGrid" role="radiogroup" aria-labelledby="rFontLabel"></div>
+        <p class="fontsample" id="rFontSample" aria-hidden="true">가을 하늘 아래, 아이와 산책 ABC 123</p>
+
+        <span class="field-label">글자 색</span>
+        <div class="colorrow" id="rColorRow">
+          <button class="swatch active" type="button" data-color="#ffffff" style="--c:#ffffff" aria-label="흰색"></button>
+          <button class="swatch" type="button" data-color="#ffe14d" style="--c:#ffe14d" aria-label="노랑"></button>
+          <button class="swatch" type="button" data-color="#8ff0e0" style="--c:#8ff0e0" aria-label="민트"></button>
+          <button class="swatch" type="button" data-color="#ffb3cf" style="--c:#ffb3cf" aria-label="분홍"></button>
+          <button class="swatch" type="button" data-color="#1b1e26" style="--c:#1b1e26" aria-label="검정"></button>
+          <input class="cpick" type="color" id="rTextColor" value="#ffffff" aria-label="글자 색 직접 고르기">
+        </div>
+
+        <span class="field-label">자막 외곽선</span>
+        <div class="seg seg4" id="rOutlineSeg" role="radiogroup" aria-label="자막 외곽선 두께">
+          <button type="button" role="radio" aria-checked="false" data-ol="0">없음</button>
+          <button type="button" role="radio" aria-checked="false" data-ol="3">얇게</button>
+          <button class="active" type="button" role="radio" aria-checked="true" data-ol="5">보통</button>
+          <button type="button" role="radio" aria-checked="false" data-ol="9">두껍게</button>
+        </div>
+        <div class="posrow">
+          <span class="poslab">두께</span>
+          <input type="range" id="rOlRange" min="0" max="16" step="1" value="5" aria-label="외곽선 두께">
+          <b class="posval" id="rOlV">5</b>
+        </div>
+        <div class="colorrow" id="rOlColorRow">
+          <button class="swatch active" type="button" data-color="#000000" style="--c:#000000" aria-label="검정 외곽선"></button>
+          <button class="swatch" type="button" data-color="#ffffff" style="--c:#ffffff" aria-label="흰색 외곽선"></button>
+          <button class="swatch" type="button" data-color="#4f46e5" style="--c:#4f46e5" aria-label="보라 외곽선"></button>
+          <button class="swatch" type="button" data-color="#e11d48" style="--c:#e11d48" aria-label="빨강 외곽선"></button>
+          <input class="cpick" type="color" id="rOlColor" value="#000000" aria-label="외곽선 색 직접 고르기">
+        </div>
+
+        <span class="field-label">자막 배경 박스</span>
+        <div class="seg" id="rBoxSeg" role="radiogroup" aria-label="자막 배경 박스">
+          <button type="button" role="radio" aria-checked="false" data-box="none">없음</button>
+          <button class="active" type="button" role="radio" aria-checked="true" data-box="soft">반투명</button>
+          <button type="button" role="radio" aria-checked="false" data-box="strong">둥근 강조</button>
+        </div>
+
+        <span class="field-label" id="rFitLabel">사진 맞춤 <span class="hint">모든 컷 기본값</span></span>
         <div class="seg" id="rFitSeg" role="radiogroup" aria-labelledby="rFitLabel">
           <button class="active" type="button" role="radio" aria-checked="true" data-fit="blur">여백 채우기</button>
           <button type="button" role="radio" aria-checked="false" data-fit="cover">꽉 채우기</button>
           <button type="button" role="radio" aria-checked="false" data-fit="contain">전체 보기</button>
         </div>
-        <p class="hint">가로로 긴 블로그 사진은 <b>여백 채우기</b>가 글자 잘림이 적어요.</p>
+        <p class="hint">가로로 긴 블로그 사진은 <b>여백 채우기</b>가 글자 잘림이 적어요. 컷마다 2번 카드에서 따로 바꿀 수 있어요.</p>
 
         <label class="toggle">
           <input type="checkbox" id="rZoom" checked>
@@ -354,7 +416,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=20261129g" defer></script>
-<script src="reel.js?v=20261129g" defer></script>
+<script src="app.js?v=20261129h" defer></script>
+<script src="reel.js?v=20261129h" defer></script>
 </body>
 </html>
