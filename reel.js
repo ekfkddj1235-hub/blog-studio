@@ -84,7 +84,7 @@
     olWidth: Math.max(0, Math.min(16, num(store.get(KEYS.olw, ''), 5))),
     olColor: store.get(KEYS.olc, '#000000') || '#000000',
     t: 0, playing: false, raf: 0, t0: 0,
-    dragging: false,
+    dragging: false, scale: 1,
     busy: false, result: null, pid: 0
   };
 
@@ -884,7 +884,8 @@
 
   function drawFrame(t) {
     if (!ctx) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var sc = R.scale || 1;
+    ctx.setTransform(sc, 0, 0, sc, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, H);
@@ -1097,11 +1098,22 @@
 
   function startRec(dur) {
     // 인코더가 1080×1920을 실시간으로 따라가지 못하는 기기에서는 프레임이 빠져
-    // 영상이 중간에 끊기므로, 축소 캔버스(720×1280)에 그려 담아 인코딩 부담을 줄인다.
+    // 영상이 중간에 끊기므로, 720×1280 캔버스에 바로 그려 담는다(그리기·인코딩 부담 모두 감소).
     var enc = document.createElement('canvas');
     enc.width = 720;
     enc.height = 1280;
+    enc.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(enc);
     var ectx = enc.getContext('2d');
+    var prevCtx = ctx;
+    ctx = ectx;
+    R.scale = enc.width / W;
+
+    function restoreCtx() {
+      if (ctx === ectx) { ctx = prevCtx; R.scale = 1; }
+      try { enc.remove(); } catch (e) {}
+    }
+
     var cap = makeStream(enc);
     var stream = cap.stream, track = cap.track, manual = cap.manual;
     var mime = pickMime();
@@ -1112,6 +1124,7 @@
         : new MediaRecorder(stream, { videoBitsPerSecond: bitrate });
     } catch (e) {
       try { rec = new MediaRecorder(stream); } catch (e2) {
+        restoreCtx();
         setBusyExport(false); setProgress(0);
         toast('녹화를 시작할 수 없어요. 크롬에서 다시 시도해 주세요.');
         return;
@@ -1127,6 +1140,7 @@
     });
 
     try { rec.start(); } catch (e) {
+      restoreCtx();
       setBusyExport(false); setProgress(0);
       toast('녹화를 시작할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
       return;
@@ -1142,6 +1156,7 @@
       }, 180);
       stopP.then(function () {
         try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        restoreCtx();
         var type = rec.mimeType || mime || 'video/webm';
         var blob = new Blob(chunks, { type: type });
         setBusyExport(false);
@@ -1154,6 +1169,7 @@
         showResult();
         toast('영상이 완성됐어요 — 기기에 저장해 주세요');
       }, function () {
+        restoreCtx();
         setBusyExport(false);
         setProgress(0);
         toast('녹화에 실패했어요. 화면을 켜 둔 채 다시 시도해 주세요.');
@@ -1163,7 +1179,6 @@
     function step() {
       var t = Math.min(dur, (performance.now() - t0) / 1000);
       drawFrame(Math.min(t, dur - 0.001));
-      try { ectx.drawImage(canvas, 0, 0, enc.width, enc.height); } catch (e) {}
       setProgress(t / dur);
       if (manual && track) {
         var nw = performance.now();
