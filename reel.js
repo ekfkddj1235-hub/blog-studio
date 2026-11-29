@@ -598,11 +598,11 @@
   }
 
   function blurBg(img) {
-    var bw = 135, bh = 240;
+    var bw = 68, bh = 120;
     var cv = document.createElement('canvas');
     cv.width = bw; cv.height = bh;
     var x = cv.getContext('2d');
-    var s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight) * 1.15;
+    var s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight) * 1.1;
     var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
     x.fillStyle = '#0b0f16';
     x.fillRect(0, 0, bw, bh);
