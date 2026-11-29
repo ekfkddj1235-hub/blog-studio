@@ -1096,7 +1096,13 @@
   }
 
   function startRec(dur) {
-    var cap = makeStream(canvas);
+    // 인코더가 1080×1920을 실시간으로 따라가지 못하는 기기에서는 프레임이 빠져
+    // 영상이 중간에 끊기므로, 축소 캔버스(720×1280)에 그려 담아 인코딩 부담을 줄인다.
+    var enc = document.createElement('canvas');
+    enc.width = 720;
+    enc.height = 1280;
+    var ectx = enc.getContext('2d');
+    var cap = makeStream(enc);
     var stream = cap.stream, track = cap.track, manual = cap.manual;
     var mime = pickMime();
     var rec = null;
@@ -1144,7 +1150,7 @@
           toast('빈 파일이 만들어졌어요. 다시 시도해 주세요.');
           return;
         }
-        R.result = { blob: blob, type: type, dur: dur, url: URL.createObjectURL(blob) };
+        R.result = { blob: blob, type: type, dur: dur, w: enc.width, h: enc.height, url: URL.createObjectURL(blob) };
         showResult();
         toast('영상이 완성됐어요 — 기기에 저장해 주세요');
       }, function () {
@@ -1157,6 +1163,7 @@
     function step() {
       var t = Math.min(dur, (performance.now() - t0) / 1000);
       drawFrame(Math.min(t, dur - 0.001));
+      try { ectx.drawImage(canvas, 0, 0, enc.width, enc.height); } catch (e) {}
       setProgress(t / dur);
       if (manual && track) {
         var nw = performance.now();
@@ -1181,7 +1188,7 @@
       try { v.load(); } catch (e) {}
     }
     $('#rResult').hidden = false;
-    $('#rResultMeta').textContent = res.dur.toFixed(1) + '초 · 1080×1920 · ' +
+    $('#rResultMeta').textContent = res.dur.toFixed(1) + '초 · ' + (res.w || W) + '×' + (res.h || H) + ' · ' +
       extOf(res.type).toUpperCase() + ' · ' + (res.blob.size / 1048576).toFixed(1) + ' MB';
     drawPreview(Math.min(R.t, totalDur() - 0.001));
     $('#rResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
