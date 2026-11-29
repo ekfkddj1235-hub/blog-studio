@@ -402,3 +402,6 @@ a.linkish{color:var(--accent);text-decoration:underline}
   .cut-thumb{width:50px;height:68px}
   .cut-text{height:68px;min-height:68px}
 }
+
+/* hidden 속성이 레이아웃 display 값에 덮이지 않도록 */
+[hidden]{display:none !important}

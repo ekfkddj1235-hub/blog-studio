@@ -313,32 +313,40 @@
   /* ============================================================
      2) 컷 자막 뽑기 (규칙 기반)
      ============================================================ */
+  function cleanLine(p) {
+    return String(p || '')
+      .replace(/^[①-⑳]\s*/, '').replace(/^[▶■※★☆►]\s*/, '')
+      .replace(/^\d[).]\s*/, '').replace(/^[·•\-*]\s*/, '').trim();
+  }
+
   function splitUnits(body) {
     var paras = String(body || '').split(/\n{2,}/).map(function (s) { return s.trim(); }).filter(Boolean);
     var units = [], buf = '';
+
+    function close() { if (buf) { units.push(buf); buf = ''; } }
+
     for (var i = 0; i < paras.length; i++) {
       var p = paras[i];
       var isHead = /^[①-⑳]/.test(p) || /^[▶■※★☆►]/.test(p) || /^\d[).]\s/.test(p);
-      var clean = p.replace(/^[①-⑳]\s*/, '').replace(/^[▶■※★☆►]\s*/, '').replace(/^\d[).]\s*/, '').trim();
+      var isBullet = /^[·•\-*]\s/.test(p);
+      var clean = cleanLine(p);
       if (!clean) continue;
-      if (isHead) {
-        if (buf) { units.push(buf); buf = ''; }
-        units.push(clean);
-        continue;
-      }
-      if (!buf) buf = clean;
-      else if ((buf.length + clean.length) <= 32) buf = buf + ' ' + clean;
-      else { units.push(buf); buf = clean; }
+      if (isHead || isBullet) { close(); units.push(clean); continue; }
+
+      // 네이버 글은 한 줄이 짧은 구절이라, 문장이 끝나거나 34자가 될 때까지 이어 붙인다.
+      buf = buf ? buf + ' ' + clean : clean;
+      var ended = /(\.|!|\?|요|다|까|죠|네|함|임|세요)$/.test(buf);
+      if (buf.length >= 34 || (ended && buf.length >= 14)) close();
     }
-    if (buf) units.push(buf);
+    close();
 
     var merged = [];
     for (var k = 0; k < units.length; k++) {
       var u = units[k];
-      if (u.length < 8 && merged.length) merged[merged.length - 1] += ' ' + u;
+      if (u.length < 8 && merged.length && !/^(·|•)/.test(u)) merged[merged.length - 1] += ' ' + u;
       else merged.push(u);
     }
-    return merged.filter(function (x) { return x.length >= 4; });
+    return merged.filter(function (x) { return x.length >= 6; });
   }
 
   var KEY_RE = /(무료|할인|마감|기간|신청|방법|대상|혜택|지원|금액|원|%|까지|오늘|내일|모레|주의|확인|준비물|조건|신용|포인트|이벤트|응모|쿠폰|한도|금리|개월|명|곳|시간|분|시)/g;
@@ -357,20 +365,21 @@
   function hookFromTitle(title) {
     var t = String(title || '').replace(/\s+/g, ' ').trim();
     if (!t) return '오늘의 이야기';
-    if (t.length <= 40) return t;
+    if (t.length <= 30) return t;
     var comma = t.indexOf(',');
-    if (comma >= 8 && comma <= 32) return t.slice(0, comma).trim();
-    var cut = 34;
-    for (var i = 34; i >= 20; i--) { if (t.charAt(i) === ' ') { cut = i; break; } }
-    return t.slice(0, cut).trim() + '…';
+    if (comma >= 8 && comma <= 30) return t.slice(0, comma).trim();
+    var cut = 30;
+    for (var i = 30; i >= 18; i--) { if (t.charAt(i) === ' ') { cut = i; break; } }
+    return t.slice(0, cut).trim().replace(/[,·]$/, '');
   }
 
   function fitCaption(s) {
     var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    t = t.replace(/^[·•\-*]\s*/, '').replace(/[,·]$/, '').trim();
     if (t.length > 44) {
       var cut = 44;
       for (var i = 44; i >= 28; i--) { if (t.charAt(i) === ' ') { cut = i; break; } }
-      t = t.slice(0, cut).trim();
+      t = t.slice(0, cut).trim().replace(/[,·]$/, '');
     }
     return t;
   }
@@ -646,6 +655,13 @@
       drawCaption(ctx, cur.text, false, Math.max(0, (a - 0.25) / 0.75));
     } else {
       drawPhotoLayer(ctx, photoById(cur.photoId), p, 1);
+      if (cur.hook && cur.text) {
+        // 후킹 컷: 사진 위에 글자가 많아도 읽히도록 한 겹 더 덮는다
+        ctx.save();
+        ctx.fillStyle = 'rgba(4,6,12,.38)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
       drawCaption(ctx, cur.text, !!cur.hook, 1);
     }
   }
