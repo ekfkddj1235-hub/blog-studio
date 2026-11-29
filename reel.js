@@ -128,32 +128,43 @@
   }
 
   var fontState = {};   // key → 'loading' | 'ok' | 'fallback'
+  var fontWait = {};
 
-  function ensureFont(key) {
-    key = FONTS[key] ? key : 'pretendard';
-    if (fontState[key] === 'ok' || fontState[key] === 'fallback') return Promise.resolve(fontState[key] === 'ok');
-    if (fontState[key] === 'loading') return fontWait[key] || Promise.resolve(false);
-    if (!document.fonts || !document.fonts.load) { fontState[key] = 'fallback'; return Promise.resolve(false); }
-
+  function fontLoadOnce(key) {
     var f = fontOf(key);
-    var p;
     try {
-      p = document.fonts.load(f.w + ' 64px ' + f.css, '가나다라마바사 ABC 0123');
+      return document.fonts.load(f.w + ' 64px ' + f.css, '가나다라마바사 ABC 0123').then(function (list) {
+        return !!(list && list.length);
+      }, function () { return false; });
     } catch (e) {
-      fontState[key] = 'fallback';
       return Promise.resolve(false);
     }
+  }
+
+  /* Google Fonts CSS가 큰 편이라, 처음엔 @font-face가 아직 해석되기 전일 수 있다.
+     한 번 비면 document.fonts.ready 뒤에 다시 한 번 시도한다. */
+  function ensureFont(key) {
+    key = FONTS[key] ? key : 'pretendard';
+    if (fontState[key] === 'ok') return Promise.resolve(true);
+    if (fontState[key] === 'loading') return fontWait[key];
+    if (fontState[key] === 'fallback') return Promise.resolve(false);
+    if (!document.fonts || !document.fonts.load) { fontState[key] = 'fallback'; return Promise.resolve(false); }
+
     fontState[key] = 'loading';
-    fontWait[key] = Promise.resolve(p).then(function (list) {
-      fontState[key] = (list && list.length) ? 'ok' : 'fallback';
-      return fontState[key] === 'ok';
-    }, function () {
+    fontWait[key] = fontLoadOnce(key).then(function (ok) {
+      if (ok) { fontState[key] = 'ok'; return true; }
+      var ready = (document.fonts.ready || Promise.resolve());
+      return ready.then(function () { return fontLoadOnce(key); }, function () { return false; })
+        .then(function (ok2) {
+          fontState[key] = ok2 ? 'ok' : 'fallback';
+          return ok2;
+        });
+    }).catch(function () {
       fontState[key] = 'fallback';
       return false;
     });
     return fontWait[key];
   }
-  var fontWait = {};
 
   /* ---------------- 내려받기 ---------------- */
   function stamp() {
@@ -1415,8 +1426,7 @@
       if (!ok) toast('이 글꼴을 불러오지 못해 기본 글꼴로 보여요');
       drawPreview(R.t);
     });
-    drawPreview(R.t);
-  }
+    drawPreview(R.t);  }
 
   function setOutline(px) {
     R.olWidth = Math.max(0, Math.min(16, Math.round(Number(px) || 0)));
