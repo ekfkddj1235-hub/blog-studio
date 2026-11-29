@@ -71,6 +71,9 @@ GitHub Pages가 **`gh-pages` 브랜치(루트)** 를 배포 소스로 씁니다.
 git push origin main && git push origin main:gh-pages
 ```
 
+파일을 고칠 때는 `index.html` 끝의 `?v=20261129d` 같은 버전 값을 함께 올려 주세요.
+GitHub Pages 가 css/js 를 10분가량 캐시해서, 값을 안 바꾸면 예전 파일이 먼저 열립니다.
+
 ## 참고
 
 - 이미지 모델의 무료 제공 여부·쿼터는 Google 정책에 따라 바뀝니다. 막히면 화면 안내에 따라 대체 생성기를 쓰세요.

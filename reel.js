@@ -1347,10 +1347,13 @@
       store.set(KEYS.box, this.checked ? '1' : '0');
       drawPreview(R.t);
     });
-    $('#rFitSeg').addEventListener('click', function (e) {
-      var b = e.target.closest('button');
-      if (b) setFit(b.dataset.fit);
-    });
+    var fitSeg = $('#rFitSeg');
+    if (fitSeg) {
+      fitSeg.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (b) setFit(b.dataset.fit);
+      });
+    }
 
     $('#rZoom').addEventListener('change', function () {
       R.zoom = this.checked;
