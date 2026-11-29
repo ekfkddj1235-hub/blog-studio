@@ -331,7 +331,13 @@
       var isBullet = /^[·•\-*]\s/.test(p);
       var clean = cleanLine(p);
       if (!clean) continue;
-      if (isHead || isBullet) { close(); units.push(clean); continue; }
+      if (isHead || isBullet) {
+        close();
+        buf = clean;
+        // "· 기간: 11월 22일 ~" 처럼 이어지는 줄은 다음 문단과 붙인다
+        if (!/([~∼\-–—:,…]|부터)$/.test(buf)) close();
+        continue;
+      }
 
       // 네이버 글은 한 줄이 짧은 구절이라, 문장이 끝나거나 34자가 될 때까지 이어 붙인다.
       buf = buf ? buf + ' ' + clean : clean;
@@ -376,6 +382,7 @@
   function fitCaption(s) {
     var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     t = t.replace(/^[·•\-*]\s*/, '').replace(/[,·]$/, '').trim();
+    t = t.replace(/^["'“”‘’「」『』]+/, '').replace(/["'“”‘’「」『』]+$/, '').trim();
     if (t.length > 44) {
       var cut = 44;
       for (var i = 44; i >= 28; i--) { if (t.charAt(i) === ' ') { cut = i; break; } }
