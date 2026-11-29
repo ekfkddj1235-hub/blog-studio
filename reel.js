@@ -1120,7 +1120,7 @@
       rec.onerror = function (ev) { reject((ev && ev.error) || new Error('rec')); };
     });
 
-    try { rec.start(250); } catch (e) {
+    try { rec.start(); } catch (e) {
       setBusyExport(false); setProgress(0);
       toast('녹화를 시작할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
       return;
