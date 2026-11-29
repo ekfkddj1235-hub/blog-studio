@@ -1066,9 +1066,9 @@
   }
 
   function makeStream(cv) {
-    // 자동 캡처(30fps)를 쓴다. requestFrame 수동 방식은 캔버스가 느리게 그려질 때
-    // 프레임 타임스탬프가 어긋나 영상 길이가 짧아지는 경우가 있어, 화면 시간 그대로 기록한다.
-    var stream = cv.captureStream(30);
+    // 자동 캡처를 쓰되, 30fps는 1080×1920 인코더가 따라가지 못해 프레임이 빠지고
+    // 영상 길이까지 짧아지는 경우가 있어 12fps로 낮춘다. 사진 위주 릴스에는 충분하다.
+    var stream = cv.captureStream(12);
     return { stream: stream, track: null, manual: false };
   }
 
