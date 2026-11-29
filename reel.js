@@ -333,15 +333,13 @@
       var clean = cleanLine(p);
       if (!clean) continue;
       if (isHead || isBullet) {
+        // 소제목·목록은 새 묶음으로 시작하고, 이어지는 줄은 아래 규칙대로 붙인다
         close();
         buf = clean;
-        // "· 기간: 11월 22일 ~" 처럼 이어지는 줄은 다음 문단과 붙인다
-        if (!/([~∼\-–—:,…]|부터)$/.test(buf)) close();
-        continue;
+      } else {
+        // 네이버 글은 한 줄이 짧은 구절이라, 문장이 끝나거나 34자가 될 때까지 이어 붙인다.
+        buf = buf ? buf + ' ' + clean : clean;
       }
-
-      // 네이버 글은 한 줄이 짧은 구절이라, 문장이 끝나거나 34자가 될 때까지 이어 붙인다.
-      buf = buf ? buf + ' ' + clean : clean;
       var ended = /(\.|!|\?|요|다|까|죠|네|함|임|세요)$/.test(buf);
       if (buf.length >= 34 || (ended && buf.length >= 14)) close();
     }
