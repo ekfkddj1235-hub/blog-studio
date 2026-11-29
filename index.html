@@ -258,6 +258,14 @@
           <input type="checkbox" id="rBox" checked>
           <span>자막 뒤에 어두운 박스</span>
         </label>
+        <span class="field-label" id="rFitLabel">사진 맞춤</span>
+        <div class="seg" id="rFitSeg" role="radiogroup" aria-labelledby="rFitLabel">
+          <button class="active" type="button" role="radio" aria-checked="true" data-fit="blur">여백 채우기</button>
+          <button type="button" role="radio" aria-checked="false" data-fit="cover">꽉 채우기</button>
+          <button type="button" role="radio" aria-checked="false" data-fit="contain">전체 보기</button>
+        </div>
+        <p class="hint">가로로 긴 블로그 사진은 <b>여백 채우기</b>가 글자 잘림이 적어요.</p>
+
         <label class="toggle">
           <input type="checkbox" id="rZoom" checked>
           <span>사진을 천천히 확대 (켄번즈)</span>

@@ -25,7 +25,7 @@
   var IMG_PROXY = ['https://images.weserv.nl/?url=', 'https://wsrv.nl/?url='];
   var KEYS = {
     pos: 'bs.reel.pos', size: 'bs.reel.size', box: 'bs.reel.box',
-    zoom: 'bs.reel.zoom', sec: 'bs.reel.sec'
+    zoom: 'bs.reel.zoom', sec: 'bs.reel.sec', fit: 'bs.reel.fit'
   };
   var SIZE_PX = { S: 54, M: 64, L: 76 };
   var SEC_CHOICES = [1.5, 2, 2.5, 3];
@@ -40,6 +40,7 @@
     size: store.get(KEYS.size, 'M'),
     box: store.get(KEYS.box, '1') !== '0',
     zoom: store.get(KEYS.zoom, '1') !== '0',
+    fit: store.get(KEYS.fit, 'blur'),
     sec: Number(store.get(KEYS.sec, '2.5')) || 2.5,
     t: 0, playing: false, raf: 0, t0: 0,
     busy: false, result: null, pid: 0
@@ -596,6 +597,19 @@
     c.restore();
   }
 
+  function blurBg(img) {
+    var bw = 135, bh = 240;
+    var cv = document.createElement('canvas');
+    cv.width = bw; cv.height = bh;
+    var x = cv.getContext('2d');
+    var s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight) * 1.15;
+    var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    x.fillStyle = '#0b0f16';
+    x.fillRect(0, 0, bw, bh);
+    x.drawImage(img, (bw - dw) / 2, (bh - dh) / 2, dw, dh);
+    return cv;
+  }
+
   function drawPhotoLayer(c, photo, progress, alpha) {
     if (alpha <= 0.01) return;
     c.save();
@@ -605,10 +619,27 @@
 
     var img = photo && photo.img;
     if (img && img.naturalWidth) {
+      var iw = img.naturalWidth, ih = img.naturalHeight;
       var z = 1 + (R.zoom ? 0.07 * Math.max(0, Math.min(1, progress)) : 0);
-      var s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * z;
-      var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-      c.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      if (R.fit === 'contain') {
+        c.fillStyle = '#07090f';
+        c.fillRect(0, 0, W, H);
+        var cs = Math.min(W / iw, H / ih);
+        c.drawImage(img, (W - iw * cs) / 2, (H - ih * cs) / 2, iw * cs, ih * cs);
+      } else {
+        var cover = Math.max(W / iw, H / ih) * (R.fit === 'blur' ? z * 1.12 : z);
+        var cw = iw * cover, chh = ih * cover;
+        if (R.fit === 'blur') {
+          // 작은 캔버스에 그려 확대 → 싸게 흐린 배경
+          var bg = photo._bg;
+          if (!bg) { bg = photo._bg = blurBg(img); }
+          c.drawImage(bg, 0, 0, W, H);
+          var fs = Math.min(W / iw, (H * 0.82) / ih) * (1 + (z - 1) * 0.55);
+          c.drawImage(img, (W - iw * fs) / 2, (H - ih * fs) / 2, iw * fs, ih * fs);
+        } else {
+          c.drawImage(img, (W - cw) / 2, (H - chh) / 2, cw, chh);
+        }
+      }
     } else {
       var g = c.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, '#232a4d');
@@ -1133,6 +1164,18 @@
     if (!silent) drawPreview(R.t);
   }
 
+  function setFit(name, silent) {
+    if (['blur', 'cover', 'contain'].indexOf(name) === -1) name = 'blur';
+    R.fit = name;
+    store.set(KEYS.fit, name);
+    $$('#rFitSeg button').forEach(function (b) {
+      var on = b.dataset.fit === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if (!silent) drawPreview(R.t);
+  }
+
   function onFetch() {
     if (R.busy) return;
     var raw = $('#rUrl').value.trim();
@@ -1304,6 +1347,11 @@
       store.set(KEYS.box, this.checked ? '1' : '0');
       drawPreview(R.t);
     });
+    $('#rFitSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b) setFit(b.dataset.fit);
+    });
+
     $('#rZoom').addEventListener('change', function () {
       R.zoom = this.checked;
       store.set(KEYS.zoom, this.checked ? '1' : '0');
@@ -1357,6 +1405,7 @@
 
     setPos(R.pos, true);
     setSize(R.size, true);
+    setFit(R.fit, true);
     $('#rBox').checked = R.box;
     $('#rZoom').checked = R.zoom;
 
