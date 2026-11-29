@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>블로그 스튜디오 · 원고봇 &amp; AI 사진</title>
+<title>블로그 스튜디오 · 원고봇 &amp; AI 사진 &amp; 릴스</title>
 <meta name="theme-color" content="#f4f6f9">
-<meta name="description" content="블로그 원고와 사진을 한 화면에서 만드는 무료 도구. 내 Google Gemini API 키로 브라우저에서 바로 생성하고, 키는 이 기기에만 저장됩니다.">
+<meta name="description" content="블로그 원고·사진·9:16 릴스를 한 화면에서 만드는 무료 도구. 블로그 글 주소만 넣으면 4~5컷 세로 영상이 만들어집니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234f46e5'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%E2%9C%8D%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -17,7 +17,7 @@
       <span class="logo" aria-hidden="true">🪶</span>
       <div class="brand-text">
         <h1>블로그 스튜디오</h1>
-        <p>원고봇 · AI 사진 생성기</p>
+        <p>원고봇 · AI 사진 · 블로그→릴스</p>
       </div>
     </div>
     <button id="keyBtn" class="keybtn" type="button" aria-haspopup="dialog">
@@ -29,6 +29,7 @@
   <nav class="tabs" role="tablist" aria-label="스튜디오 탭">
     <button class="tab active" id="tab-writer" type="button" role="tab" aria-selected="true" aria-controls="panel-writer" data-tab="writer">✍️ 원고봇</button>
     <button class="tab" id="tab-photo" type="button" role="tab" aria-selected="false" aria-controls="panel-photo" data-tab="photo">🎨 사진 생성기</button>
+    <button class="tab" id="tab-reel" type="button" role="tab" aria-selected="false" aria-controls="panel-reel" data-tab="reel">🎬 블로그→릴스</button>
   </nav>
 
   <main>
@@ -176,6 +177,117 @@
 
       <p class="foot-note">모든 생성은 내 키로 브라우저에서 직접 요청해요. 이 사이트에는 서버도, 저장되는 기록도 없어요.</p>
     </section>
+
+    <!-- ============ 탭 3: 블로그 → 릴스 ============ -->
+    <section class="panel" id="panel-reel" role="tabpanel" aria-labelledby="tab-reel" hidden>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>1. 블로그 글 가져오기</h2>
+          <span class="badge-soft">9:16 · 1080×1920</span>
+        </div>
+
+        <label class="field-label" for="rUrl">네이버 블로그 글 주소</label>
+        <textarea id="rUrl" rows="2" maxlength="400" placeholder="https://blog.naver.com/내아이디/223123456789"></textarea>
+        <div class="under-row"><span class="hint">공개 글이면 돼요. 로그인은 필요 없어요.</span></div>
+
+        <button id="rFetch" class="btn primary block" type="button">글·사진 가져오기 ⬇️</button>
+        <p class="hint center" id="rFetchHint">제목·본문·사진을 읽어 5컷 자막을 바로 만들어요.</p>
+        <div class="warn" id="rWarn" hidden></div>
+
+        <details class="fold" id="rFold">
+          <summary>직접 넣기 — 본문 붙여넣기 · 내 사진</summary>
+          <label class="field-label" for="rTitle">제목</label>
+          <input id="rTitle" type="text" maxlength="140" placeholder="글 제목">
+          <label class="field-label" for="rBody">본문</label>
+          <textarea id="rBody" rows="6" maxlength="6000" placeholder="블로그 본문을 그대로 붙여넣으세요"></textarea>
+          <div class="under-row"><span class="hint">주소로 못 가져올 때만 채우면 돼요.</span><span class="count" id="rBodyCount">0/6000</span></div>
+          <label class="field-label" for="rFiles">사진 올리기</label>
+          <input id="rFiles" class="fileinput" type="file" accept="image/*" multiple>
+          <button id="rMakeCuts" class="btn ghost block" type="button">이 내용으로 컷 만들기</button>
+        </details>
+
+        <div class="reel-src" id="rSrc" hidden>
+          <b id="rSrcTitle"></b>
+          <span class="hint" id="rSrcMeta"></span>
+        </div>
+        <div class="reel-photos" id="rPhotos"></div>
+      </div>
+
+      <div class="card" id="rCutsCard" hidden>
+        <div class="card-head">
+          <h2>2. 컷 구성</h2>
+          <span class="badge-soft" id="rDurBadge">총 0초</span>
+        </div>
+        <div class="cutbar">
+          <button class="mini" id="rAutoBtn" type="button">자막 다시 뽑기</button>
+          <button class="mini" id="rAiBtn" type="button">AI로 다듬기 ✨</button>
+          <button class="mini" id="rAddCut" type="button">컷 추가 ＋</button>
+        </div>
+        <div class="cutlist" id="rCutList"></div>
+        <p class="hint">자막은 30자 안쪽이 가장 잘 읽혀요. 사진을 누르면 그 컷 사진을 바꿀 수 있어요.</p>
+      </div>
+
+      <div class="card" id="rPrevCard" hidden>
+        <div class="card-head">
+          <h2>3. 미리보기</h2>
+          <span class="badge-soft">9:16 · 1080×1920</span>
+        </div>
+        <div class="stage">
+          <canvas id="rCanvas" width="1080" height="1920" aria-label="릴스 9:16 미리보기"></canvas>
+          <button class="stage-play" id="rPlay" type="button" aria-label="미리 재생">▶</button>
+          <span class="stage-time" id="rTime">0.0s / 0.0s</span>
+        </div>
+
+        <span class="field-label" id="rPosLabel">자막 위치</span>
+        <div class="seg" id="rPosSeg" role="radiogroup" aria-labelledby="rPosLabel">
+          <button type="button" role="radio" aria-checked="false" data-pos="top">위</button>
+          <button class="active" type="button" role="radio" aria-checked="true" data-pos="bottom">아래</button>
+          <button type="button" role="radio" aria-checked="false" data-pos="center">가운데</button>
+        </div>
+
+        <span class="field-label" id="rSizeLabel">자막 크기</span>
+        <div class="seg" id="rSizeSeg" role="radiogroup" aria-labelledby="rSizeLabel">
+          <button type="button" role="radio" aria-checked="false" data-size="S">작게</button>
+          <button class="active" type="button" role="radio" aria-checked="true" data-size="M">보통</button>
+          <button type="button" role="radio" aria-checked="false" data-size="L">크게</button>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="rBox" checked>
+          <span>자막 뒤에 어두운 박스</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="rZoom" checked>
+          <span>사진을 천천히 확대 (켄번즈)</span>
+        </label>
+      </div>
+
+      <div class="card" id="rExpCard" hidden>
+        <div class="card-head">
+          <h2>4. 영상 저장</h2>
+          <span class="badge-soft" id="rFmt">확인 중</span>
+        </div>
+        <button id="rExport" class="btn primary block" type="button">9:16 영상 만들기 🎬</button>
+        <div class="prog" id="rProgWrap" hidden>
+          <div class="prog-track"><div class="prog-bar" id="rProgBar"></div></div>
+          <span class="prog-txt" id="rProgTxt">0%</span>
+        </div>
+        <p class="hint center" id="rExpHint">만드는 동안 화면을 켜 두세요. 길이만큼 시간이 걸려요.</p>
+
+        <div class="reel-result" id="rResult" hidden>
+          <video id="rVideo" playsinline controls></video>
+          <div class="imgbar">
+            <button id="rDownload" class="btn primary" type="button">기기에 저장</button>
+            <button id="rShare" class="btn ghost" type="button">공유</button>
+          </div>
+          <p class="hint center" id="rResultMeta"></p>
+          <button class="mini" id="rPng" type="button">첫 컷 PNG로 저장</button>
+        </div>
+
+        <p class="foot-note">소리는 없어요. 인스타·유튜브에 올릴 때 음악을 얹어 주세요.</p>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">
@@ -214,8 +326,26 @@
   </div>
 </div>
 
+<!-- ============ 컷 사진 고르기 ============ -->
+<div class="modal" id="modalPhoto" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="sheet-head">
+      <h2 id="pickTitle">컷 사진 고르기</h2>
+      <button id="pickClose" class="x" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-lead" id="pickLead">가져온 사진이나 내 사진을 골라 주세요.</p>
+    <div class="pickgrid" id="pickGrid"></div>
+    <div class="sheet-actions">
+      <button id="pickFileBtn" class="btn ghost" type="button">내 사진 올리기</button>
+      <button id="pickNone" class="btn ghost" type="button">사진 없애기</button>
+    </div>
+    <input id="pickFile" class="fileinput" type="file" accept="image/*" multiple>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="app.js" defer></script>
+<script src="reel.js" defer></script>
 </body>
 </html>

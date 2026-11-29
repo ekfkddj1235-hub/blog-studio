@@ -935,6 +935,14 @@
     setFoot('준비됨');
   }
 
+  /* ---------------- 다른 탭 모듈(reel.js)과 공유 ---------------- */
+  window.BS = {
+    $: $, $$: $$, esc: esc, toast: toast, store: store, setFoot: setFoot,
+    getKey: getKey, requireKey: requireKey, openKeyModal: openKeyModal,
+    callGemini: callGemini, extractText: extractText, friendly: friendly,
+    fetchWithTimeout: fetchWithTimeout, switchTab: switchTab, TEXT_MODEL: TEXT_MODEL
+  };
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
