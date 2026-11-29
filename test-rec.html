@@ -2,10 +2,11 @@
 <html lang="ko"><head><meta charset="utf-8"><title>record test</title></head>
 <body style="font-family:sans-serif">
 <h3>MediaRecorder timing test</h3>
-<canvas id="c" width="720" height="1280" style="width:180px;border:1px solid #999"></canvas>
+<label><input type="checkbox" id="busy"> 90ms busy</label><br><canvas id="c" width="720" height="1280" style="width:180px;border:1px solid #999"></canvas>
 <div id="log"></div>
 <button id="go">static 5s</button>
 <button id="go2">static + 1px 5s</button>
+<button id="go3">static + 90ms작업 5s</button>
 <script>
 var log = document.getElementById('log');
 function say(s){ log.innerHTML += s + '<br>'; }
@@ -29,6 +30,7 @@ function run(pixel) {
     ctx.fillStyle = '#123'; ctx.fillRect(0, 0, 720, 1280);
     ctx.fillStyle = '#fff'; ctx.font = '40px sans-serif';
     ctx.fillText('static frame', 40, 200);
+    var busy = document.getElementById('busy').checked; if (busy) { var e0 = performance.now(); while (performance.now() - e0 < 90) {} }
     if (pixel) { ctx.fillStyle = (tick++ % 2) ? '#010101' : '#000000'; ctx.fillRect(0, 0, 2, 2); }
     n++;
     if (t >= dur) { say((pixel ? 'PIXEL ' : 'PLAIN ') + 'wall time: ' + t.toFixed(2) + 's'); setTimeout(function () { rec.stop(); }, 200); return; }
