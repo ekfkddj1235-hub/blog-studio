@@ -577,17 +577,15 @@
     c.globalAlpha = alpha;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(0,0,0,.55)';
+    for (var d = 0; d < lines.length; d++) {
+      if (lines[d]) c.fillText(lines[d], W / 2 + 3, top + lh * d + lh / 2 + 4);
+    }
     c.fillStyle = '#ffffff';
-    c.shadowColor = 'rgba(0,0,0,.62)';
-    c.shadowBlur = 20;
-    c.shadowOffsetY = 4;
     for (var j = 0; j < lines.length; j++) {
       if (lines[j]) c.fillText(lines[j], W / 2, top + lh * j + lh / 2);
     }
     if (isHook) {
-      c.shadowColor = 'rgba(0,0,0,0)';
-      c.shadowBlur = 0;
-      c.shadowOffsetY = 0;
       c.fillStyle = '#8b81ff';
       roundRect(c, (W - 120) / 2, Math.max(60, top - padY - 34), 120, 9, 5);
       c.fill();
@@ -612,8 +610,10 @@
     if (alpha <= 0.01) return;
     c.save();
     c.globalAlpha = alpha;
-    c.fillStyle = '#0b0f16';
-    c.fillRect(0, 0, W, H);
+    if (alpha < 0.999) {
+      c.fillStyle = '#0b0f16';
+      c.fillRect(0, 0, W, H);
+    }
 
     var img = photo && photo.img;
     if (img && img.naturalWidth) {
