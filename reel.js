@@ -658,7 +658,7 @@
       if (cur.hook && cur.text) {
         // 후킹 컷: 사진 위에 글자가 많아도 읽히도록 한 겹 더 덮는다
         ctx.save();
-        ctx.fillStyle = 'rgba(4,6,12,.38)';
+        ctx.fillStyle = 'rgba(4,6,12,.28)';
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
@@ -742,9 +742,15 @@
     R.raf = requestAnimationFrame(loop);
   }
 
+  function cutPreviewTime(i) {
+    // 컷 시작 직후는 앞 장면과 겹쳐 보이므로, 겹침이 끝난 지점을 보여 준다
+    var mid = startOf(i) + Math.min(0.4, (Number(R.cuts[i] && R.cuts[i].sec) || 2.5) / 3);
+    return Math.min(Math.max(0, totalDur() - 0.001), mid);
+  }
+
   function seekCut(i) {
     stopPreview();
-    drawPreview(Math.min(totalDur() - 0.001, startOf(i) + 0.001));
+    drawPreview(cutPreviewTime(i));
   }
 
   /* ============================================================
@@ -1174,7 +1180,7 @@
     if (!body) { toast('본문을 붙여넣어 주세요'); $('#rBody').focus(); return; }
     R.title = title || '블로그 글';
     R.body = body;
-    showSource({ images: R.photos.length });
+    showSource({ images: R.photos });
     buildCuts(5);
     toast('5컷을 만들었어요');
     var cuts = $('#rCutsCard');
@@ -1271,7 +1277,7 @@
       var i = Number(cutEl.dataset.i);
       if (!R.cuts[i]) return;
       R.cuts[i].text = ta.value;
-      drawPreview(Math.min(totalDur() - 0.001, startOf(i) + 0.001));
+      drawPreview(cutPreviewTime(i));
     });
 
     $('#rPlay').addEventListener('click', playPreview);

@@ -193,11 +193,11 @@
 
         <button id="rFetch" class="btn primary block" type="button">글·사진 가져오기 ⬇️</button>
         <p class="hint center" id="rFetchHint">제목·본문·사진을 읽어 5컷 자막을 바로 만들어요.</p>
-        <p class="hint center">공개 글만 돼요. 글 주소는 공개 리더(r.jina.ai), 사진은 이미지 프록시(wsrv.nl)를 거쳤니다. 비공개·유료 글은 <b>직접 넣기</b>를 쓰세요.</p>
+        <p class="hint center">공개 글만 돼요. 글 주소는 공개 리더(r.jina.ai), 사진은 이미지 프록시(wsrv.nl)를 거칩니다. 비공개·유료 글은 <b>직접 넣기</b>를 쓰세요.</p>
         <div class="warn" id="rWarn" hidden></div>
 
         <details class="fold" id="rFold">
-          <summary>직접 넣기 — 본문 붙여넣기 · 내 사진</summary>
+          <summary><span class="fold-ic" aria-hidden="true"><span class="ic-closed">＋</span><span class="ic-open">−</span></span> 직접 넣기 — 본문 붙여넣기 · 내 사진</summary>
           <label class="field-label" for="rTitle">제목</label>
           <input id="rTitle" type="text" maxlength="140" placeholder="글 제목">
           <label class="field-label" for="rBody">본문</label>
@@ -226,7 +226,7 @@
           <button class="mini" id="rAddCut" type="button">컷 추가 ＋</button>
         </div>
         <div class="cutlist" id="rCutList"></div>
-        <p class="hint">자막은 30자 안쪽이 가장 잘 읽혀요. 사진을 누르면 그 컷 사진을 바꿀 수 있어요.</p>
+        <p class="hint">자막은 30자 안쪽이 가장 잘 읽혀요. 사진을 누르면 그 컷 사진을 바꿀 수 있어요. 사진에 글자가 크게 있으면 자막과 겹치니 다른 사진을 골라 주세요.</p>
       </div>
 
       <div class="card" id="rPrevCard" hidden>
