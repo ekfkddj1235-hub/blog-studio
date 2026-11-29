@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>record test</title></head>
+<body style="font-family:sans-serif">
+<h3>MediaRecorder timing test</h3>
+<canvas id="c" width="720" height="1280" style="width:180px;border:1px solid #999"></canvas>
+<div id="log"></div>
+<button id="go">start 5s</button>
+<script>
+var log = document.getElementById('log');
+function say(s){ log.innerHTML += s + '<br>'; }
+document.getElementById('go').onclick = function () {
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  var stream = cv.captureStream(12);
+  var rec = new MediaRecorder(stream, { mimeType: 'video/mp4', videoBitsPerSecond: 5000000 });
+  var chunks = [], t0 = 0, dur = 5;
+  rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = function () {
+    var b = new Blob(chunks, { type: rec.mimeType });
+    var v = document.createElement('video');
+    v.src = URL.createObjectURL(b); v.controls = true;
+    v.onloadedmetadata = function () { say('file duration: ' + v.duration.toFixed(2) + 's / frames drawn: ' + n); };
+    document.body.appendChild(v);
+    var a = document.createElement('a'); a.href = v.src; a.download = 'test-rec.mp4'; a.textContent = 'download'; document.body.appendChild(a);
+  };
+  var n = 0;
+  rec.start();
+  t0 = performance.now();
+  function step() {
+    var t = (performance.now() - t0) / 1000;
+    ctx.fillStyle = '#123'; ctx.fillRect(0, 0, 720, 1280);
+    ctx.fillStyle = '#fff'; ctx.font = '80px sans-serif';
+    ctx.fillText(t.toFixed(2) + 's', 40, 200);
+    ctx.fillStyle = '#f80'; ctx.fillRect(40 + (t / dur) * 500, 400, 120, 120);
+    n++;
+    if (t >= dur) { say('wall time: ' + t.toFixed(2) + 's'); setTimeout(function () { rec.stop(); }, 200); return; }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+};
+</script>
+</body></html>
