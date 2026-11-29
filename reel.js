@@ -1066,14 +1066,9 @@
   }
 
   function makeStream(cv) {
-    var stream = null, track = null;
-    try {
-      stream = cv.captureStream(0);
-      track = stream.getVideoTracks()[0];
-      if (track && typeof track.requestFrame === 'function') return { stream: stream, track: track, manual: true };
-    } catch (e) {}
-    try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) {}
-    stream = cv.captureStream(30);
+    // 자동 캡처(30fps)를 쓴다. requestFrame 수동 방식은 캔버스가 느리게 그려질 때
+    // 프레임 타임스탬프가 어긋나 영상 길이가 짧아지는 경우가 있어, 화면 시간 그대로 기록한다.
+    var stream = cv.captureStream(30);
     return { stream: stream, track: null, manual: false };
   }
 
@@ -1105,9 +1100,10 @@
     var stream = cap.stream, track = cap.track, manual = cap.manual;
     var mime = pickMime();
     var rec = null;
+    var bitrate = 5000000;
     try {
-      rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 })
-        : new MediaRecorder(stream, { videoBitsPerSecond: 8000000 });
+      rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate })
+        : new MediaRecorder(stream, { videoBitsPerSecond: bitrate });
     } catch (e) {
       try { rec = new MediaRecorder(stream); } catch (e2) {
         setBusyExport(false); setProgress(0);
@@ -1164,7 +1160,7 @@
       setProgress(t / dur);
       if (manual && track) {
         var nw = performance.now();
-        if (nw - lastPush >= 33) {
+        if (nw - lastPush >= 50) {
           lastPush = nw;
           try { track.requestFrame(); } catch (e) {}
         }
